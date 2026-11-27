@@ -2,13 +2,13 @@
 // says so. The rendering itself is `core/viewer.js`, which is also what mixoweb vendors - so a
 // change to how a model is shown belongs there, and a change to what may be shown belongs here.
 
-import { mountViewer, openSheets, say } from './core/viewer.js?v=2026112103';
-import { phaseProgress } from './core/convert/progress.js?v=2026112103';
-import { convertLocalMeshToGlbUrl, modelExtensionFromName, modelKindFromName, viewableModelUrl } from './core/convert/mesh-to-glb.js?v=2026112103';
-import { enablePuckPanel, fakePuck, puckIsAvailable } from './puck-panel.js?v=2026112103';
-import { createPuck } from './puck/puck.js?v=2026112103';
-import { createWebBluetoothTransport } from './puck/transport-web-bluetooth.js?v=2026112103';
-import { listZipEntries } from './zip-entries.js?v=2026112103';
+import { mountViewer, openSheets, say } from './core/viewer.js?v=2026112104';
+import { phaseProgress } from './core/convert/progress.js?v=2026112104';
+import { convertLocalMeshToGlbUrl, modelExtensionFromName, modelKindFromName, viewableModelUrl } from './core/convert/mesh-to-glb.js?v=2026112104';
+import { enablePuckPanel, fakePuck, puckIsAvailable } from './puck-panel.js?v=2026112104';
+import { createPuck } from './puck/puck.js?v=2026112104';
+import { createWebBluetoothTransport } from './puck/transport-web-bluetooth.js?v=2026112104';
+import { listZipEntries } from './zip-entries.js?v=2026112104';
 
 const stage = typeof document === 'undefined' ? null : document.querySelector('[data-mixo-ar]');
 const LANGUAGE_STORAGE_KEY = 'mixo-ar-language';
@@ -36,11 +36,11 @@ const I18N = {
     puckDisconnect: 'Disconnect',
     puckAlign: 'Line up',
     puckResetView: 'Reset view',
-    alignAsk: 'Hold the puck the way you want it to face you, then double-tap it.',
-    alignReady: 'Holding steady. Double-tap the puck when it is where you want it.',
+    alignAsk: 'Hold the puck the way you want it to face you, then double-tap it - or press Confirm.',
+    alignReady: 'Holding steady. Double-tap the puck, or press Confirm, when it is where you want it.',
     cubeFront: 'FRONT',
     alignHoldStill: 'Keep it still - it moved while being read.',
-    alignNow: 'Use the button instead',
+    alignNow: 'Confirm',
     helpTitle: 'How to use this',
     diagramAlt: 'Where the controls are on the screen',
     stepModels: 'If the link lists more than one model, they are listed here. A file you open from this device shows one model at a time.',
@@ -98,11 +98,11 @@ const I18N = {
     puckDisconnect: '中斷連線',
     puckAlign: '校正方向',
     puckResetView: '重設視角',
-    alignAsk: '把控制器擺成你想要面對你的方向，然後輕點兩下控制器。',
-    alignReady: '很穩定。擺到你要的位置後，輕點兩下控制器。',
+    alignAsk: '把控制器擺成你想要面對你的方向，然後輕點兩下控制器，或按「確認」。',
+    alignReady: '很穩定。擺到你要的位置後，輕點兩下控制器，或按「確認」。',
     cubeFront: '正面',
     alignHoldStill: '請保持不動，讀取時偵測到移動。',
-    alignNow: '改用按鈕',
+    alignNow: '確認',
     helpTitle: '使用說明',
     diagramAlt: '畫面控制位置',
     stepModels: '如果連結包含多個模型，會在這裡列出。從裝置開啟的檔案一次顯示一個模型。',
@@ -160,11 +160,11 @@ const I18N = {
     puckDisconnect: '切断',
     puckAlign: '向きを合わせる',
     puckResetView: '表示をリセット',
-    alignAsk: 'コントローラーを自分に向けたい向きで持ち、本体を2回タップしてください。',
-    alignReady: '安定しています。向きが決まったら本体を2回タップしてください。',
+    alignAsk: 'コントローラーを自分に向けたい向きで持ち、本体を2回タップするか、「確定」を押してください。',
+    alignReady: '安定しています。向きが決まったら、本体を2回タップするか「確定」を押してください。',
     cubeFront: '正面',
     alignHoldStill: '動いたため読み取れません。そのまま静止してください。',
-    alignNow: 'ボタンで確定する',
+    alignNow: '確定',
     helpTitle: '使い方',
     diagramAlt: '画面上の操作ボタンの位置',
     stepModels: 'リンクに複数のモデルが含まれる場合、ここに一覧表示されます。端末から開いたファイルは一度に 1 つのモデルを表示します。',
@@ -224,7 +224,7 @@ async function start(stage) {
   showArButtonPreview(stage, strings, window.location.search);
   enablePuck(stage, state, strings, status);
 
-  const { ModelViewerElement } = await import('../vendor/model-viewer/model-viewer.min.js?v=2026112103');
+  const { ModelViewerElement } = await import('../vendor/model-viewer/model-viewer.min.js?v=2026112104');
   const decoderBase = new URL('../vendor/model-viewer/decoders/', import.meta.url).href;
   ModelViewerElement.dracoDecoderLocation = decoderBase + 'draco/';
   ModelViewerElement.ktx2TranscoderLocation = decoderBase + 'ktx2/';
@@ -247,7 +247,7 @@ async function start(stage) {
       state,
       strings,
       status,
-      [{ url: './assets/ar/orientation-cube.glb?v=2026112103', name: 'orientation cube' }],
+      [{ url: './assets/ar/orientation-cube.glb?v=2026112104', name: 'orientation cube' }],
       false,
       strings.loading,
     );
@@ -328,7 +328,7 @@ async function enablePuck(stage, state, strings, status) {
       state,
       strings,
       status,
-      [{ url: './assets/ar/orientation-cube.glb?v=2026112103', name: 'orientation cube' }],
+      [{ url: './assets/ar/orientation-cube.glb?v=2026112104', name: 'orientation cube' }],
       false,
       strings.loading,
     );
