@@ -1,53 +1,39 @@
-# The viewer core — the upstream copy
+# The viewer core
 
-**Code flows out of this folder, never into it.** These modules are the one source of the 3D viewer
-for every mixocreative page that has one:
+These modules are the 3D viewer: the `<model-viewer>` element, the variant dropdown, the status line,
+the load/progress/error handling and the fallback model. This page (`assets/js/mixo-ar.js`) imports
+them directly.
 
-| Who | How it gets this code |
-| --- | --- |
-| this repository (`mixo-ar`) | imports it directly — `assets/js/mixo-ar.js` |
-| `mixoweb` (mixocreative.com) | **vendors it byte for byte at a pinned commit** of this repository, by `tools\dev\sync-viewer-core.ps1` there |
-
-So a fix to how a model is rendered is made **here**, pushed, and then pulled into mixoweb by
-re-running that script. A fix made in mixoweb's vendored copy is a fix that the next sync deletes —
-its `ViewerCoreIsVendoredTest` fails as soon as the bytes stop matching the pinned commit, which is
-how it tells you.
+**mixoweb no longer keeps a copy.** Until 2026-11-27 the shop vendored `viewer.js` byte for byte at a
+pinned commit and ran a viewer page of its own. Now its *View in 3D* button opens this page with a
+shop link (`?shop=mixo&p=<slug>`, see the top-level README and `../shop-source.js`), so a viewer fix
+made here reaches shop customers when GitHub Pages publishes it, with nothing to sync.
 
 ## What belongs in here, and what does not
 
 The core takes **a list of models and renders them**. It knows nothing about where that list came
-from.
+from, and it loads every `url` it is handed: deciding what may be loaded is the page's job.
 
-- `viewer.js` — the `<model-viewer>` element and its attributes, the variant dropdown, the status
-  line, the load/progress/error handling and the fallback model. Shared with mixoweb.
+What stays in the page (`assets/js/mixo-ar.js` and the modules beside it), on purpose:
 
-What stays in each host's own adapter, on purpose:
+- **Where the models come from.** `?src=`, `?model=` and `?models=`, files somebody picks, or a shop
+  link, whose feed answer is filtered to the shop's own domain in `../shop-source.js`.
+- **Which URLs may be loaded at all.** Any `http`/`https` model, and the `blob:` URLs the page makes
+  from picked files. A rule moved into the core would apply to every source at once.
+- **Language.** The page switches language in the browser and passes the core a plain object of
+  strings.
+- **Conversion, and local files.** STL, OBJ, PLY and 3MF are converted to GLB with the vendored
+  three.js before the core sees them.
 
-- **Where the models come from.** This page reads `?src=`, `?model=` and `?models=`; mixoweb asks
-  its product feed for one product's files. They are different pages.
-- **Which URLs may be loaded at all.** This page allows any `http`/`https` model and the `blob:`
-  URLs it makes from picked files. mixoweb allows **same-origin only** — that origin carries a
-  ProcessWire admin session and the project's only content-security-policy, and its old
-  "load any URL" mode was deleted deliberately. Collapsing the two rules into the core would
-  re-open a hole mixoweb closed; the core therefore takes every `url` as already vetted.
-- **Language.** mixoweb translates server-side and hands the copy over in `data-strings`; this page
-  switches language in the browser (`assets/js/i18n.js`). Both end up passing the core a plain
-  object of strings.
-- **Conversion, and local files.** STL, OBJ, PLY and 3MF are read and converted to GLB by this
-  repository's own code (`assets/js/mixo-ar.js` and the modules beside it), using the vendored
-  three.js. mixoweb serves GLB from its feed, vendors no three.js, and so vendors none of that.
-
-The core reaches that second group through two optional hooks on `mountViewer`:
+The core reaches that last group through two optional hooks on `mountViewer`:
 
 - `prepare(url)` — a promise for a URL the viewer can display. Omitted, the `src` is set as given.
-- `progress(fraction)` — maps model-viewer's download fraction onto the host's progress bar.
-  Omitted, no bar is drawn at all, so a host whose stylesheet has no rules for one is never handed
-  an unstyled element.
+- `progress(fraction)` — maps model-viewer's download fraction onto the page's progress bar.
+  Omitted, no bar is drawn at all.
 
-## The page contract both hosts honour
+## The page contract
 
-The core finds these in the document, and a host that renders different markup is a host the core
-cannot drive:
+The core finds these in the document:
 
 | Selector | What it is |
 | --- | --- |
@@ -55,9 +41,6 @@ cannot drive:
 | `.ar-status` | the one-line status element (`role="status"`) |
 | `#ar-button` | the page's own AR button, moved into the viewer's `ar-button` slot |
 | `[data-sheet]` | a button opening the `<dialog>` whose id it names |
-
-CSS is **not** shared. `assets/css/mixo-ar.css` here and mixoweb's copy have diverged with their
-pages, and merging them is a separate decision from sharing the renderer.
 
 ## What this core is *not* for: the planned puck page
 

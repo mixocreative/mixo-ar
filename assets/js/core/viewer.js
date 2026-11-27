@@ -1,18 +1,14 @@
 // The viewer itself: a `<model-viewer>` filling the stage, a dropdown when there is more than one
 // model, and the status line under both.
 //
-// **This module is the upstream copy.** `mixoweb` vendors it byte for byte (see the README beside
-// this file). It therefore knows nothing about where a model list comes from: no URL parameters, no
-// JSON feed, no file picker, no same-origin or protocol policy. It is handed a list of models whose
-// `url` the host has already decided it is willing to load, and it renders them.
+// It knows nothing about where a model list comes from: no URL parameters, no JSON feed, no file
+// picker, no shop link, no protocol policy. It is handed a list of models whose `url` the page has
+// already decided it is willing to load, and it renders them. A rule about what may be loaded
+// belongs in the page (`../mixo-ar.js`, `../shop-source.js`), never here, where it would silently
+// apply to every source at once.
 //
-// That boundary is the point. mixo-ar accepts arbitrary models from `?src=`; mixoweb loads only
-// what its product feed says a product has, because that origin carries an admin session and the
-// project's only content-security-policy. Merging those two rules would re-open a hole mixoweb
-// closed on purpose, so the rule stays in each host's adapter and only the renderer is shared.
-//
-// Everything it says to somebody comes from the `strings` object the host passes in. There is no
-// English in this file on purpose: mixoweb translates server-side, mixo-ar in the browser.
+// Everything it says to somebody comes from the `strings` object the page passes in; there is no
+// English in this file.
 
 /**
  * The model-viewer attributes, which are the difference between a product and a grey blob.

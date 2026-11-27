@@ -3,22 +3,47 @@
 Static GitHub Pages viewer for 3D models: no framework, no bundler, plain ES modules, with
 `model-viewer` and three.js vendored rather than loaded from a CDN.
 
-## This repository is upstream of the shop's viewer
+## This page is the shop's 3D viewer
 
-It began as the static version of the mixoweb AR page, and the two then drifted for months with a
-copy of the same file each. Since 2026-11-15 the direction is settled: **the viewer is maintained
-here and mixoweb pulls it in.**
+Since 2026-11-27 the shop (mixoweb, www.mixocreative.com) has no viewer of its own: its *View in 3D*
+button opens this page with a **shop link**, and this page asks the shop which models that product has.
 
-| | |
+```text
+https://mixocreative.github.io/mixo-ar/?shop=mixo&p=<product slug>&lang=zh
+```
+
+| part | meaning |
 | --- | --- |
-| the shared part | [`assets/js/core/`](assets/js/core/README.md) — handed a list of models, it renders them |
-| how mixoweb gets it | vendors `assets/js/core/viewer.js` byte for byte at a pinned commit of this repository, with its own `tools\dev\sync-viewer-core.cmd`; a test there fails if the copy and the pin drift |
-| so a viewer fix | is made **here**, and pushed — a commit that is not pushed is a commit mixoweb cannot pin |
+| `shop=mixo` | a name from [`shops.json`](shops.json), never an address |
+| `p=` | the product's slug, the same name its shop page uses |
+| `lang=` | `en`, `ja` or `zh`; the language the customer was reading |
 
-What is *not* shared is each page's own half, on purpose: this page takes models from `?src=`,
-`?model=` and `?models=` and converts STL, OBJ, PLY and 3MF in the browser; mixoweb loads only what
-its product feed says a product has, because that origin carries an admin session and a
-content-security-policy. `assets/js/core/README.md` is where that boundary is written down.
+The page reads `https://www.mixocreative.com/<lang>/ar-models/?product=<slug>`, without cookies, and
+loads only the models that list names on the same domain. An unknown product, a failed read, or a
+product with no models shows the placeholder and "There is no 3D preview for this product yet".
+The code is [`assets/js/shop-source.js`](assets/js/shop-source.js).
+
+### If the shop's domain changes
+
+Edit **one line** in [`shops.json`](shops.json) (on GitHub: open the file, the pencil icon, change
+the address, *Commit changes*):
+
+```json
+{
+  "mixo": "https://www.mixocreative.com"
+}
+```
+
+- Write the address as `https://` plus the domain only: no path, no slash at the end. Anything else
+  is ignored, so a typo makes the shop's previews show "no preview" rather than load from somewhere
+  else. `npm test` checks the file.
+- Leave `mixo` as it is: that name is in every link the shop has already sent out.
+- No `?v=` cache ticket needs changing: the page reads this file fresh each time.
+- The shop must allow `https://mixocreative.github.io` to read its model list and model files
+  (mixoweb does this in its own code; a different shop needs the same CORS headers).
+
+The rendering core in [`assets/js/core/`](assets/js/core/README.md) takes a list of models and
+renders them; where the list comes from is this page's business, not the core's.
 
 ## Local files
 

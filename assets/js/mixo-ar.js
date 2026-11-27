@@ -1,14 +1,15 @@
 // This page: where its model list comes from, which files it will accept, and in which language it
-// says so. The rendering itself is `core/viewer.js`, which is also what mixoweb vendors - so a
+// says so. The rendering itself is `core/viewer.js`, so a
 // change to how a model is shown belongs there, and a change to what may be shown belongs here.
 
-import { mountViewer, openSheets, say } from './core/viewer.js?v=2026112105';
-import { phaseProgress } from './core/convert/progress.js?v=2026112105';
-import { convertLocalMeshToGlbUrl, modelExtensionFromName, modelKindFromName, viewableModelUrl } from './core/convert/mesh-to-glb.js?v=2026112105';
-import { enablePuckPanel, fakePuck, puckIsAvailable } from './puck-panel.js?v=2026112105';
-import { createPuck } from './puck/puck.js?v=2026112105';
-import { createWebBluetoothTransport } from './puck/transport-web-bluetooth.js?v=2026112105';
-import { listZipEntries } from './zip-entries.js?v=2026112105';
+import { mountViewer, openSheets, say } from './core/viewer.js?v=2026112701';
+import { phaseProgress } from './core/convert/progress.js?v=2026112701';
+import { convertLocalMeshToGlbUrl, modelExtensionFromName, modelKindFromName, viewableModelUrl } from './core/convert/mesh-to-glb.js?v=2026112701';
+import { enablePuckPanel, fakePuck, puckIsAvailable } from './puck-panel.js?v=2026112701';
+import { createPuck } from './puck/puck.js?v=2026112701';
+import { createWebBluetoothTransport } from './puck/transport-web-bluetooth.js?v=2026112701';
+import { listZipEntries } from './zip-entries.js?v=2026112701';
+import { fetchShopModels, isShopLink, loadShops, shopRequest } from './shop-source.js?v=2026112701';
 
 const stage = typeof document === 'undefined' ? null : document.querySelector('[data-mixo-ar]');
 const LANGUAGE_STORAGE_KEY = 'mixo-ar-language';
@@ -19,7 +20,7 @@ const LOCALE_ORDER = ['en', 'zh-Hant', 'ja'];
  * needs to know what is in it. The `?v=` is the page's cache ticket, like every other asset's: when the file is replaced, bump it
  * (with the rest) or a returning visitor keeps the old one. The name is what the page calls it in its messages.
  */
-const DEFAULT_MODEL = { url: './assets/ar/default-model.glb?v=2026112105', name: 'default model' };
+const DEFAULT_MODEL = { url: './assets/ar/default-model.glb?v=2026112701', name: 'default model' };
 const I18N = {
   en: {
     title: 'mixocreative · 3D/AR',
@@ -64,6 +65,7 @@ const I18N = {
     close: 'Close',
     loading: 'Loading the model...',
     noProduct: 'Choose a GLB, GLTF, OBJ, PLY, 3MF, or STL file to preview it here.',
+    shopEmpty: 'There is no 3D preview for this product yet.',
     failed: 'That model could not be loaded.',
     fallback: 'Showing a placeholder model instead.',
     compressed: 'This model uses compression this viewer does not carry. Re-export it without Draco or KTX2.',
@@ -126,6 +128,7 @@ const I18N = {
     close: '關閉',
     loading: '模型載入中...',
     noProduct: '選擇 GLB、GLTF、OBJ、PLY、3MF 或 STL 檔案即可在這裡預覽。',
+    shopEmpty: '此商品尚無 3D 預覽。',
     failed: '無法載入這個模型。',
     fallback: '目前顯示替代模型。',
     compressed: '這個模型使用了此檢視器未內建的壓縮格式。請重新匯出為不含 Draco 或 KTX2 的檔案。',
@@ -188,6 +191,7 @@ const I18N = {
     close: '閉じる',
     loading: 'モデルを読み込んでいます...',
     noProduct: 'GLB、GLTF、OBJ、PLY、3MF、STL ファイルを選択すると、ここでプレビューできます。',
+    shopEmpty: 'この商品の3Dプレビューはまだありません。',
     failed: 'このモデルを読み込めませんでした。',
     fallback: '代替モデルを表示しています。',
     compressed: 'このモデルは、このビューアーに含まれていない圧縮形式を使用しています。Draco または KTX2 なしで再書き出ししてください。',
@@ -214,9 +218,14 @@ if (stage) {
 }
 
 async function start(stage) {
-  const strings = localizedStrings(stage, selectInitialLocale(readStoredLocale(), navigator.languages || [navigator.language]));
+  const shops = isShopLink(window.location.search) ? await loadShops() : {};
+  const shop = shopRequest(window.location.search, shops);
+  // A shop link carries the language the customer was reading; it outranks a remembered choice.
+  const strings = localizedStrings(stage, shop
+    ? normalizeLocale(shop.segment)
+    : selectInitialLocale(readStoredLocale(), navigator.languages || [navigator.language]));
   const status = stage.querySelector('.ar-status');
-  const models = modelsFromSearch(window.location.search, window.location.href);
+  const models = shop ? [] : modelsFromSearch(window.location.search, window.location.href);
   const state = {
     viewer: null,
     variants: null,
@@ -231,10 +240,26 @@ async function start(stage) {
   showArButtonPreview(stage, strings, window.location.search);
   enablePuck(stage, state, strings, status);
 
-  const { ModelViewerElement } = await import('../vendor/model-viewer/model-viewer.min.js?v=2026112105');
+  const { ModelViewerElement } = await import('../vendor/model-viewer/model-viewer.min.js?v=2026112701');
   const decoderBase = new URL('../vendor/model-viewer/decoders/', import.meta.url).href;
   ModelViewerElement.dracoDecoderLocation = decoderBase + 'draco/';
   ModelViewerElement.ktx2TranscoderLocation = decoderBase + 'ktx2/';
+
+  if (shop) {
+    const shopModels = await fetchShopModels(shop);
+
+    if (shopModels.length === 0) {
+      // Not the default model: a customer who pressed View in 3D on a product must not be shown
+      // something that looks like that product's preview.
+      showModels(stage, state, strings, status, [placeholder(stage, window.location.href)], true, strings.shopEmpty);
+
+      return;
+    }
+
+    showModels(stage, state, strings, status, shopModels, false, strings.loading);
+
+    return;
+  }
 
   if (models.length === 0) {
     /*
