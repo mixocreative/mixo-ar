@@ -31,7 +31,7 @@ import {
   decodeOrientation,
   droppedSince,
   encodeCommand,
-} from './codec.js?v=2026112102';
+} from './codec.js?v=2026112103';
 
 /**
  * How long to wait before each reconnection attempt, and — by its length — how many there are.
@@ -427,11 +427,11 @@ export function createPuck({
     },
 
     /**
-     * Ask the puck to keep its link LED lit while an alignment waits on the person (opcode `0x03`).
+     * Ask the puck to signal on its blue LED while an alignment waits on the person (opcode `0x03`).
      *
      * Call it when the page starts asking, and `alignRelease()` when the alignment is accepted or
-     * cancelled. The puck lets go by itself when the link drops, so a page that forgets cannot leave
-     * the LED on across connections.
+     * cancelled. The puck stops by itself when the link drops or after two minutes, so a page that
+     * forgets cannot leave it signalling.
      *
      * **A courtesy, never a dependency.** Resolves `{ ok: false, reason }` and never throws, and the
      * caller must align regardless: an older puck refuses these opcodes (ATT 0x80) and still aligns

@@ -20,14 +20,14 @@ import {
   orientationAttribute,
   readStatus,
   relativeTo,
-} from './puck-orientation.js?v=2026112102';
+} from './puck-orientation.js?v=2026112103';
 
 /** Readings are ~50-100 Hz, so half a second is tens of them; this is the floor, not the target. */
 const ALIGN_MIN_READINGS = 5;
 
 /*
- * An alignment nobody answers cancels itself. The card freezes the model and the puck holds its blue
- * LED on while it waits (mixospatial decision 0017), so a person who walks away would otherwise leave
+ * An alignment nobody answers cancels itself. The card freezes the model and the puck blinks its blue
+ * LED while it waits (mixospatial decisions 0017, 0019), so a person who walks away would otherwise leave
  * both stuck. The puck has the same two minutes on its side (PUCK_ALIGN_HOLD_MAX_MS), so neither end
  * depends on the other to let go.
  */
@@ -161,8 +161,8 @@ export function enablePuckPanel({ control, strings, source, getViewer, showDefau
   };
 
   /**
-   * Keep the puck's blue LED lit while the align card waits on the person (mixospatial decision
-   * 0017), and let it go when the card closes.
+   * Make the puck blink its blue LED while the align card waits on the person (mixospatial decisions
+   * 0017, 0019), and stop it when the card closes.
    *
    * A courtesy, never a dependency: fire and forget, so a puck built before the opcodes (which
    * refuses them) or a dead link cannot stop an alignment. The puck clears it by itself when the

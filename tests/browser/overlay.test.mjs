@@ -497,7 +497,7 @@ test('an alignment nobody answers cancels itself after two minutes, and lets the
   await page.click('[data-puck-connect]');
   await page.waitForSelector('[data-align-card]:not([hidden])', { timeout: 10000 });
 
-  assert.equal(await page.evaluate(() => window.__fakePuck.alignHeld), true, 'the puck was not asked to hold its LED');
+  assert.equal(await page.evaluate(() => window.__fakePuck.alignHeld), true, 'the puck was not asked to signal');
 
   await page.clock.fastForward(119000);
   assert.equal(await page.isVisible('[data-align-card]'), true, 'it gave up before two minutes');
@@ -505,7 +505,7 @@ test('an alignment nobody answers cancels itself after two minutes, and lets the
   await page.clock.fastForward(2000);
   await page.waitForSelector('[data-align-card]', { state: 'hidden', timeout: 5000 });
 
-  assert.equal(await page.evaluate(() => window.__fakePuck.alignHeld), false, 'the puck was left holding its LED');
+  assert.equal(await page.evaluate(() => window.__fakePuck.alignHeld), false, 'the puck was left signalling');
   await page.close();
 });
 
@@ -519,9 +519,18 @@ test('the puck drives the model, and the two ways of stopping differ', async () 
   await page.click('[data-puck-toggle]');
   await page.click('[data-puck-connect]');
 
-  // Connecting walks straight into Align, which takes its reference once the puck is held still.
+  // Connecting walks straight into Align. It does NOT finish by itself any more (0010): the person confirms,
+  // by a double-tap on the puck or by the button, and the fake puck does neither on its own. So press the
+  // button - repeatedly, because it does nothing until the first readings have arrived.
   await page.waitForSelector('[data-align-card]:not([hidden])', { timeout: 10000 });
-  await page.waitForSelector('[data-align-card]', { state: 'hidden', timeout: 20000 });
+  await page.waitForFunction(
+    () => {
+      document.querySelector('[data-align-now]').click();
+      return document.querySelector('[data-align-card]').hidden;
+    },
+    null,
+    { timeout: 20000, polling: 250 },
+  );
 
   const turning = await page.waitForFunction(
     () => document.querySelector('model-viewer')?.getAttribute('orientation') || false,
@@ -551,9 +560,12 @@ test('the puck drives the model, and the two ways of stopping differ', async () 
   });
 
   // Not "the align card is hidden" - it already is, from the drop. The model moving again is what
-  // actually says this puck is connected and lined up.
+  // actually says this puck is connected and lined up. A reconnect opens Align again (0010) and the model
+  // stays put until the person confirms, so confirm, as above.
   await page.waitForFunction(
     () => {
+      document.querySelector('[data-align-now]')?.click();
+
       const shown = document.querySelector('model-viewer')?.getAttribute('orientation');
 
       return Boolean(shown) && shown !== '0deg 0deg 0deg';
