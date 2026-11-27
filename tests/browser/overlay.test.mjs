@@ -77,6 +77,18 @@ function overlayVisible(page) {
   });
 }
 
+test('a page opened with no model shows the default model, which is just a file', async () => {
+  // `assets/ar/default-model.glb` is what a person replaces with something meaningful. If it were renamed or the
+  // page stopped loading it, the page would open on an empty stage and nothing else would say so.
+  const { page, errors } = await openViewer(`${origin}/index.html`);
+  // The `src` PROPERTY: the page sets it from code, so the HTML attribute is empty.
+  const src = await page.evaluate(() => document.querySelector('model-viewer')?.src || '');
+
+  assert.match(src, /assets\/ar\/default-model\.glb/, 'the page did not load the default model');
+  assert.deepEqual(errors, [], 'the default model raised a page error');
+  await page.close();
+});
+
 test('the page really is visible, so these assertions are meaningful', async () => {
   const { page } = await openViewer(`${origin}/index.html?model=./assets/ar/fallback.glb`);
 

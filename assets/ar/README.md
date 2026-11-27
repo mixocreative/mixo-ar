@@ -25,6 +25,8 @@ decision; this is not a precedent for the rest of it.
 | File | What it is | What replaces it |
 |---|---|---|
 | `instructions.svg` | The control layout as a diagram with **no words in it**, numbered 1–3 to match the three translated lines beside it. | Nothing, unless the layout changes. |
+| `default-model.glb` | **The default model**: what the page shows when it is opened with no model of its own. Today a cube whose six faces say which way they point (a copy of `orientation-cube.glb`), so a puck can be checked at a glance. | **Replace this file with something meaningful - that is all it takes.** Keep the name; bump the `?v=` ticket (it is in `DEFAULT_MODEL` in `mixo-ar.js`, and the same sed that bumps the rest does it) so a returning visitor does not keep the old one. |
+| `orientation-cube.glb` | The labelled cube, built by `tools/make-orientation-cube.py`. Kept so the axes can still be checked after the default is replaced: load it with `?model=./assets/ar/orientation-cube.glb`. | Regenerate with the tool. |
 | `fallback.glb` | A 1 KB cube, generated. Loaded when a product's model is missing or will not load, so the page is never an empty grey screen. | The logo as a 3D model — `glb-mixologo.glb` in the archive is the old page's, and it is a decision like the logos above rather than a copy somebody makes quietly. |
 
 The old `ar-instruction.png` is deliberately not used. It had English, Japanese and Chinese baked

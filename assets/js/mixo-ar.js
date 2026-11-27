@@ -2,17 +2,24 @@
 // says so. The rendering itself is `core/viewer.js`, which is also what mixoweb vendors - so a
 // change to how a model is shown belongs there, and a change to what may be shown belongs here.
 
-import { mountViewer, openSheets, say } from './core/viewer.js?v=2026112104';
-import { phaseProgress } from './core/convert/progress.js?v=2026112104';
-import { convertLocalMeshToGlbUrl, modelExtensionFromName, modelKindFromName, viewableModelUrl } from './core/convert/mesh-to-glb.js?v=2026112104';
-import { enablePuckPanel, fakePuck, puckIsAvailable } from './puck-panel.js?v=2026112104';
-import { createPuck } from './puck/puck.js?v=2026112104';
-import { createWebBluetoothTransport } from './puck/transport-web-bluetooth.js?v=2026112104';
-import { listZipEntries } from './zip-entries.js?v=2026112104';
+import { mountViewer, openSheets, say } from './core/viewer.js?v=2026112105';
+import { phaseProgress } from './core/convert/progress.js?v=2026112105';
+import { convertLocalMeshToGlbUrl, modelExtensionFromName, modelKindFromName, viewableModelUrl } from './core/convert/mesh-to-glb.js?v=2026112105';
+import { enablePuckPanel, fakePuck, puckIsAvailable } from './puck-panel.js?v=2026112105';
+import { createPuck } from './puck/puck.js?v=2026112105';
+import { createWebBluetoothTransport } from './puck/transport-web-bluetooth.js?v=2026112105';
+import { listZipEntries } from './zip-entries.js?v=2026112105';
 
 const stage = typeof document === 'undefined' ? null : document.querySelector('[data-mixo-ar]');
 const LANGUAGE_STORAGE_KEY = 'mixo-ar-language';
 const LOCALE_ORDER = ['en', 'zh-Hant', 'ja'];
+
+/*
+ * THE DEFAULT MODEL: what the page shows when it is opened with no model of its own. Replace the FILE to change it - no code
+ * needs to know what is in it. The `?v=` is the page's cache ticket, like every other asset's: when the file is replaced, bump it
+ * (with the rest) or a returning visitor keeps the old one. The name is what the page calls it in its messages.
+ */
+const DEFAULT_MODEL = { url: './assets/ar/default-model.glb?v=2026112105', name: 'default model' };
 const I18N = {
   en: {
     title: 'mixocreative · 3D/AR',
@@ -224,38 +231,25 @@ async function start(stage) {
   showArButtonPreview(stage, strings, window.location.search);
   enablePuck(stage, state, strings, status);
 
-  const { ModelViewerElement } = await import('../vendor/model-viewer/model-viewer.min.js?v=2026112104');
+  const { ModelViewerElement } = await import('../vendor/model-viewer/model-viewer.min.js?v=2026112105');
   const decoderBase = new URL('../vendor/model-viewer/decoders/', import.meta.url).href;
   ModelViewerElement.dracoDecoderLocation = decoderBase + 'draco/';
   ModelViewerElement.ktx2TranscoderLocation = decoderBase + 'ktx2/';
 
   if (models.length === 0) {
     /*
-     * TEMPORARY, while the puck is being brought up: a page opened with no model shows the
-     * orientation cube instead of an empty stage, so directions can be checked at a glance.
+     * NO MODEL IN THE URL: show the DEFAULT MODEL, so the page is never an empty stage. It is a file
+     * (`assets/ar/default-model.glb`, see DEFAULT_MODEL), so putting something meaningful here is
+     * replacing that file and nothing else.
      *
-     * Its six faces read FRONT, BACK, LEFT, RIGHT, TOP and BOTTOM with the puck's axis beside
-     * each - the words are the object's own, and they are true at rest, which is the moment
-     * anybody is checking them. `tools/make-orientation-cube.py` builds it.
-     *
-     * To take this out, restore the two lines below it: this is a development default, not a
-     * product decision, and a viewer that silently shows somebody else's cube when their own
-     * model fails to parse would be worse than an empty stage.
+     * Only when the page was given NO model. A viewer that silently showed this when somebody's own
+     * model failed to parse would be worse than an empty stage, so that case has its own placeholder
+     * (`data-fallback`) and its own message. If the default is ever removed, the old empty-stage line
+     * was `say(status, strings.noProduct)`.
      */
-    showModels(
-      stage,
-      state,
-      strings,
-      status,
-      [{ url: './assets/ar/orientation-cube.glb?v=2026112104', name: 'orientation cube' }],
-      false,
-      strings.loading,
-    );
+    showModels(stage, state, strings, status, [DEFAULT_MODEL], false, strings.loading);
 
     return;
-
-    // say(status, strings.noProduct);
-    // status.hidden = true;
   }
 
   showModels(stage, state, strings, status, models, false, strings.loading);
@@ -306,12 +300,14 @@ async function enablePuck(stage, state, strings, status) {
   }
 
   /*
-   * The orientation cube, for checking that directions are right.
+   * The default model, for a puck that connects to a page with no model of its own.
    *
-   * `tools/make-orientation-cube.py` labels six faces with the puck's own axes and exists exactly
-   * so a wrong axis is visible rather than argued about - and nothing in this page ever loaded it.
-   * It is shown only when the page has no model of its own, so somebody testing a puck gets
-   * something they can read, and somebody viewing their own model never has it appear underneath.
+   * It is shown only when the page has no model, so somebody testing a puck gets something to look at,
+   * and somebody viewing their own model never has it appear underneath. It is whatever
+   * `assets/ar/default-model.glb` is: today a cube whose six faces say which way they point, which is
+   * what makes a wrong axis visible rather than argued about. If that file becomes something else, the
+   * labelled cube is still `assets/ar/orientation-cube.glb` (built by `tools/make-orientation-cube.py`)
+   * and loads with `?model=./assets/ar/orientation-cube.glb`.
    *
    * It goes through `showModels`, not `viewer.src`: with no `?model=` there is no <model-viewer>
    * in the page at all, so assigning src had nothing to assign to. That cost a round of "the cube
@@ -328,7 +324,7 @@ async function enablePuck(stage, state, strings, status) {
       state,
       strings,
       status,
-      [{ url: './assets/ar/orientation-cube.glb?v=2026112104', name: 'orientation cube' }],
+      [DEFAULT_MODEL],
       false,
       strings.loading,
     );
