@@ -3,6 +3,32 @@
 Static GitHub Pages viewer for 3D models: no framework, no bundler, plain ES modules, with
 `model-viewer` and three.js vendored rather than loaded from a CDN.
 
+## Quick start for humans
+
+- Prerequisites: Node.js 22 or newer (checked with 22.15 / npm 11), a modern browser. Python 3 only for `tools/` and `tests/fixtures/make_3mf_fixtures.py`.
+- Install (once, for the tests only; the site itself needs nothing): `npm install`
+- Build: none. The folder is the site.
+- Run: serve the folder and open it, for example `python -m http.server 8000` then `http://127.0.0.1:8000/`. Opening `index.html` as a file will not work (ES modules need http).
+- Test: `npm test` (92 unit tests, under 1 s). `npm run test:browser` (25 Playwright tests, about 70 s, needs Playwright's browsers: `npx playwright install chromium`). `npm run test:all` runs both.
+- Maintaining it: [MAINTAINING.md](MAINTAINING.md).
+
+### Where to look first
+
+- `index.html`: the one page. Loads `assets/js/mixo-ar.js` and the CSS, each with a `?v=` cache ticket.
+- `assets/js/mixo-ar.js`: the page: where models come from, accepted files, language strings.
+- `assets/js/core/`: the viewer itself (takes a list of models and renders them). See its README.
+- `assets/js/shop-source.js` and `shops.json`: the shop link (`?shop=&p=`) and the allowed shop domains.
+- `assets/js/core/convert/`: STL / OBJ / PLY / 3MF to GLB conversion in the browser.
+- `assets/js/puck/` and `assets/js/puck-panel.js`: the Bluetooth "puck" orientation client (copied from mixospatial).
+- `assets/vendor/`: third-party (model-viewer, three.js). Do not edit.
+- `tests/`: `*.test.mjs` unit tests (Node's test runner), `tests/browser/` Playwright tests, `tests/fixtures/` sample model files.
+- `tools/make-orientation-cube.py`: regenerates `assets/ar/orientation-cube.glb`.
+
+### Third-party code
+
+- `assets/vendor/model-viewer/`: `@google/model-viewer` 3.5.0, unmodified. Details and hash in its README. Replace by upgrading, never by hand edit.
+- `assets/vendor/three/`: three.js r180 (MIT; `three.core.js`, `three.module.js`, `three.webgpu.js`, `three.tsl.js` and `addons/`), upstream https://github.com/mrdoob/three.js. Local patches: unverified, assume none. Replace by upgrading.
+
 ## This page is the shop's 3D viewer
 
 Since 2026-11-27 the shop (mixoweb, www.mixocreative.com) has no viewer of its own: its *View in 3D*
